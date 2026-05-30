@@ -84,7 +84,7 @@ function SubjectNotes() {
         </div>
       </div>
 
-      <main className="max-w-5xl mx-auto w-full px-6 py-8 flex-1">
+      <main className="max-w-5xl mx-auto w-full px-4 md:px-6 py-8 flex-1">
         {chapters.length === 0 ? (
           // No structured notes yet — show the legacy notes
           <div className="text-center py-16">
@@ -101,40 +101,58 @@ function SubjectNotes() {
             </Link>
           </div>
         ) : (
-          <div className="grid md:grid-cols-[220px_1fr] gap-6">
+          <div className="grid md:grid-cols-[200px_1fr] gap-6">
             {/* Chapter sidebar */}
             <aside className="space-y-1">
-              <p className="text-xs font-semibold text-foreground/50 uppercase tracking-wider mb-3">Chapters</p>
-              {chapters.map((ch, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveChapterIndex(i)}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-colors ${
-                    i === activeChapterIndex
-                      ? "bg-primary text-primary-foreground font-semibold"
-                      : "hover:bg-muted text-foreground/70"
-                  }`}
-                >
-                  <p className="font-semibold leading-tight">{ch.title}</p>
-                  <p className={`text-xs mt-0.5 ${i === activeChapterIndex ? "text-white/70" : "text-foreground/50"}`}>
-                    {ch.pages.length} page{ch.pages.length !== 1 ? "s" : ""}
-                  </p>
-                </button>
-              ))}
-
-              {/* Subject switcher */}
-              <div className="pt-4 border-t border-border mt-4">
-                <p className="text-xs font-semibold text-foreground/50 uppercase tracking-wider mb-2">Other Subjects</p>
-                {ALL_SUBJECTS.filter((s) => s !== subject).map((s) => (
-                  <Link
-                    key={s}
-                    to="/subject-notes/$subject"
-                    params={{ subject: s }}
-                    className="block px-3 py-2 rounded-xl text-sm text-foreground/60 hover:bg-muted hover:text-foreground transition-colors"
+              <p className="text-xs font-semibold text-foreground/50 uppercase tracking-wider mb-3 hidden md:block">Chapters</p>
+              {/* Mobile: horizontal scroll tabs */}
+              <div className="flex gap-2 overflow-x-auto pb-2 md:hidden">
+                {chapters.map((ch, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveChapterIndex(i)}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                      i === activeChapterIndex
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "border-border bg-white"
+                    }`}
                   >
-                    {s}
-                  </Link>
+                    {ch.title}
+                  </button>
                 ))}
+              </div>
+              {/* Desktop: vertical list */}
+              <div className="hidden md:block space-y-1">
+                {chapters.map((ch, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveChapterIndex(i)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                      i === activeChapterIndex
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : "hover:bg-muted text-foreground/70"
+                    }`}
+                  >
+                    <p className="font-semibold leading-tight">{ch.title}</p>
+                    <p className={`text-xs mt-0.5 ${i === activeChapterIndex ? "text-white/70" : "text-foreground/50"}`}>
+                      {ch.pages.length} page{ch.pages.length !== 1 ? "s" : ""}
+                    </p>
+                  </button>
+                ))}
+                {/* Subject switcher */}
+                <div className="pt-4 border-t border-border mt-4">
+                  <p className="text-xs font-semibold text-foreground/50 uppercase tracking-wider mb-2">Other Subjects</p>
+                  {ALL_SUBJECTS.filter((s) => s !== subject).map((s) => (
+                    <Link
+                      key={s}
+                      to="/subject-notes/$subject"
+                      params={{ subject: s }}
+                      className="block px-3 py-2 rounded-xl text-sm text-foreground/60 hover:bg-muted hover:text-foreground transition-colors"
+                    >
+                      {s}
+                    </Link>
+                  ))}
+                </div>
               </div>
             </aside>
 

@@ -100,6 +100,10 @@ CREATE TABLE IF NOT EXISTS user_flashcard_progress (
   times_seen INTEGER DEFAULT 0,
   times_correct INTEGER DEFAULT 0,
   last_seen INTEGER DEFAULT (strftime('%s', 'now')),
+  -- SRS fields
+  interval_days INTEGER DEFAULT 1,
+  ease_factor REAL DEFAULT 2.5,
+  due_date TEXT DEFAULT (date('now')),
   UNIQUE(user_id, flashcard_id)
 );
 
@@ -140,4 +144,28 @@ CREATE TABLE IF NOT EXISTS user_quiz_attempts (
   time_taken_seconds INTEGER,
   answers TEXT,
   created_at INTEGER DEFAULT (strftime('%s', 'now'))
+);
+
+-- Syllabus progress (replaces localStorage)
+CREATE TABLE IF NOT EXISTS user_syllabus_progress (
+  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject_id TEXT NOT NULL,
+  objective_id TEXT NOT NULL,
+  completed INTEGER DEFAULT 0,
+  completed_at INTEGER,
+  created_at INTEGER DEFAULT (strftime('%s', 'now')),
+  UNIQUE(user_id, subject_id, objective_id)
+);
+
+-- Past paper tracking
+CREATE TABLE IF NOT EXISTS user_past_paper_attempts (
+  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  paper_code TEXT NOT NULL,
+  paper_type TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  session TEXT NOT NULL,
+  year TEXT NOT NULL,
+  attempted_at INTEGER DEFAULT (strftime('%s', 'now'))
 );
