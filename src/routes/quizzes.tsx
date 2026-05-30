@@ -306,7 +306,7 @@ function Quizzes() {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto w-full px-6 py-10 grid md:grid-cols-[1fr_300px] gap-8">
+      <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-10 grid md:grid-cols-[1fr_280px] gap-8">
         <section>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">

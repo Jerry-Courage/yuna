@@ -13,9 +13,11 @@ import {
   ThumbsDown,
   Loader2,
   BookOpen,
+  Brain,
+  Calendar,
 } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
-import { getDecksFn, getDeckWithCardsFn, updateCardProgressFn } from "@/api/flashcards";
+import { getDecksFn, getDeckWithCardsFn, getDueCardsFn, updateCardProgressFn } from "@/api/flashcards";
 import { logActivityFn } from "@/api/user";
 import { useAuth } from "@/lib/auth-context";
 import { useProfile } from "@/lib/profile-context";
@@ -32,6 +34,8 @@ function Flashcards() {
   const navigate = useNavigate();
   const [decks, setDecks] = useState<FlashcardDeck[]>([]);
   const [activeSubject, setActiveSubject] = useState<string>("All");
+  const [srsMode, setSrsMode] = useState(false);
+  const [dueCount, setDueCount] = useState<Record<string, number>>({});
   const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | null>(null);
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -70,9 +74,17 @@ function Flashcards() {
     setSessionDone(false);
     setResults({ known: 0, learning: 0 });
     setElapsed(0);
-    const data = await getDeckWithCardsFn({ data: { deckId: deck.id } });
-    setCards(data.cards);
-    setMasteredCount(data.masteredCount);
+
+    if (srsMode) {
+      // SRS mode: only load due cards
+      const data = await getDueCardsFn({ data: { deckId: deck.id } });
+      setCards(data.cards);
+      setMasteredCount(0);
+    } else {
+      const data = await getDeckWithCardsFn({ data: { deckId: deck.id } });
+      setCards(data.cards);
+      setMasteredCount(data.masteredCount);
+    }
     setSelectedDeck(deck);
     setDeckLoading(false);
   };
@@ -91,10 +103,10 @@ function Flashcards() {
     setElapsed(0);
   };
 
-  const handleAnswer = async (known: boolean) => {
+  const handleAnswer = async (known: boolean, quality?: number) => {
     const card = cards[currentIndex];
     if (user) {
-      await updateCardProgressFn({ data: { flashcardId: card.id, known } });
+      await updateCardProgressFn({ data: { flashcardId: card.id, known, quality: quality ?? (known ? 4 : 1) } });
     }
     setResults((r) => ({ known: r.known + (known ? 1 : 0), learning: r.learning + (!known ? 1 : 0) }));
     const next = currentIndex + 1;
@@ -135,8 +147,30 @@ function Flashcards() {
         <Header authed />
         <section className="bg-pink-softer/60 px-6 py-8">
           <div className="max-w-7xl mx-auto">
-            <h1 className="font-display text-3xl">Flashcard Decks</h1>
-            <p className="text-sm text-foreground/60 mt-1">Choose a deck to start reviewing</p>
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h1 className="font-display text-3xl">Flashcard Decks</h1>
+                <p className="text-sm text-foreground/60 mt-1">Choose a deck to start reviewing</p>
+              </div>
+              {/* SRS mode toggle */}
+              <button
+                onClick={() => setSrsMode((v) => !v)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold transition-colors ${
+                  srsMode
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "border-border hover:border-primary/40"
+                }`}
+              >
+                <Brain className="w-4 h-4" />
+                {srsMode ? "SRS Mode: ON" : "SRS Mode: OFF"}
+              </button>
+            </div>
+            {srsMode && (
+              <div className="mt-3 px-4 py-2 rounded-xl bg-primary/10 text-primary text-sm flex items-center gap-2">
+                <Calendar className="w-4 h-4" />
+                <span>Spaced repetition mode — only showing cards due for review today. Cards are scheduled based on how well you know them.</span>
+              </div>
+            )}
           </div>
         </section>
         <main className="max-w-7xl mx-auto w-full px-6 py-8">
@@ -353,19 +387,49 @@ function Flashcards() {
             </div>
 
             {flipped && (
-              <div className="mt-6 flex gap-4 justify-center animate-in fade-in duration-300">
-                <button
-                  onClick={() => handleAnswer(false)}
-                  className="flex-1 max-w-[180px] py-3 rounded-2xl border-2 border-orange-200 bg-orange-50 text-orange-600 font-semibold flex items-center justify-center gap-2 hover:bg-orange-100 transition-colors"
-                >
-                  <ThumbsDown className="w-4 h-4" /> Still Learning
-                </button>
-                <button
-                  onClick={() => handleAnswer(true)}
-                  className="flex-1 max-w-[180px] py-3 rounded-2xl border-2 border-green-200 bg-green-50 text-green-600 font-semibold flex items-center justify-center gap-2 hover:bg-green-100 transition-colors"
-                >
-                  <ThumbsUp className="w-4 h-4" /> Got It!
-                </button>
+              <div className="mt-6 space-y-3 animate-in fade-in duration-300">
+                {srsMode ? (
+                  // SRS quality buttons (5-point scale)
+                  <div>
+                    <p className="text-xs text-center text-foreground/50 mb-3">How well did you know this?</p>
+                    <div className="grid grid-cols-5 gap-2">
+                      {[
+                        { q: 0, label: "Blank", color: "bg-red-100 text-red-700 border-red-200" },
+                        { q: 1, label: "Wrong", color: "bg-orange-100 text-orange-700 border-orange-200" },
+                        { q: 2, label: "Hard", color: "bg-yellow-100 text-yellow-700 border-yellow-200" },
+                        { q: 3, label: "OK", color: "bg-blue-100 text-blue-700 border-blue-200" },
+                        { q: 4, label: "Easy", color: "bg-green-100 text-green-700 border-green-200" },
+                      ].map(({ q, label, color }) => (
+                        <button
+                          key={q}
+                          onClick={() => handleAnswer(q >= 3, q)}
+                          className={`py-2.5 rounded-xl border-2 text-xs font-bold transition-colors hover:opacity-80 ${color}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-center text-foreground/40 mt-2">
+                      Cards rated OK/Easy will be shown less often. Wrong/Hard cards come back sooner.
+                    </p>
+                  </div>
+                ) : (
+                  // Simple binary buttons
+                  <div className="flex gap-4 justify-center">
+                    <button
+                      onClick={() => handleAnswer(false, 1)}
+                      className="flex-1 max-w-[180px] py-3 rounded-2xl border-2 border-orange-200 bg-orange-50 text-orange-600 font-semibold flex items-center justify-center gap-2 hover:bg-orange-100 transition-colors"
+                    >
+                      <ThumbsDown className="w-4 h-4" /> Still Learning
+                    </button>
+                    <button
+                      onClick={() => handleAnswer(true, 4)}
+                      className="flex-1 max-w-[180px] py-3 rounded-2xl border-2 border-green-200 bg-green-50 text-green-600 font-semibold flex items-center justify-center gap-2 hover:bg-green-100 transition-colors"
+                    >
+                      <ThumbsUp className="w-4 h-4" /> Got It!
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

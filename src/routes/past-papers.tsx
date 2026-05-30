@@ -3,79 +3,145 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { toast } from "sonner";
 import {
-  Filter,
-  FileText,
-  CheckCircle2,
-  Download,
-  Calendar,
-  Layers,
-  ExternalLink,
-  X,
+  Filter, FileText, CheckCircle2, Download, Calendar,
+  Layers, X, ExternalLink, BookOpen, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { useState, useMemo } from "react";
+import { allPastPapers, SUBJECTS, YEARS, PAPER_TYPES, type PastPaper } from "@/data/past-papers/index";
+import { useProfile } from "@/lib/profile-context";
 
 export const Route = createFileRoute("/past-papers")({
   head: () => ({ meta: [{ title: "Past Paper Archive — ExamGlow" }] }),
   component: PastPapers,
 });
 
-type Paper = {
-  subject: string;
-  session: string;
-  year: string;
-  code: string;
-  paper: string;
-  paperNum: string;
-  diff: "Easy" | "Medium" | "Hard";
-};
-
-const allPapers: Paper[] = [
-  { subject: "Biology", session: "May/June 2023", year: "2023", code: "0610/42", paper: "Paper 4", paperNum: "4", diff: "Hard" },
-  { subject: "Biology", session: "May/June 2023", year: "2023", code: "0610/22", paper: "Paper 2", paperNum: "2", diff: "Medium" },
-  { subject: "Biology", session: "Feb/Mar 2023", year: "2023", code: "0610/42", paper: "Paper 4", paperNum: "4", diff: "Medium" },
-  { subject: "Biology", session: "Oct/Nov 2022", year: "2022", code: "0610/41", paper: "Paper 4", paperNum: "4", diff: "Easy" },
-  { subject: "Biology", session: "May/June 2022", year: "2022", code: "0610/62", paper: "Paper 6", paperNum: "6", diff: "Hard" },
-  { subject: "Biology", session: "Oct/Nov 2021", year: "2021", code: "0610/42", paper: "Paper 4", paperNum: "4", diff: "Medium" },
-  { subject: "Biology", session: "May/June 2021", year: "2021", code: "0610/21", paper: "Paper 2", paperNum: "2", diff: "Easy" },
-  { subject: "Biology", session: "Oct/Nov 2020", year: "2020", code: "0610/41", paper: "Paper 4", paperNum: "4", diff: "Medium" },
-  { subject: "Chemistry", session: "May/June 2023", year: "2023", code: "0620/42", paper: "Paper 4", paperNum: "4", diff: "Hard" },
-  { subject: "Chemistry", session: "Oct/Nov 2022", year: "2022", code: "0620/22", paper: "Paper 2", paperNum: "2", diff: "Medium" },
-  { subject: "Chemistry", session: "May/June 2022", year: "2022", code: "0620/41", paper: "Paper 4", paperNum: "4", diff: "Medium" },
-  { subject: "Chemistry", session: "Oct/Nov 2021", year: "2021", code: "0620/61", paper: "Paper 6", paperNum: "6", diff: "Hard" },
-  { subject: "Chemistry", session: "May/June 2021", year: "2021", code: "0620/21", paper: "Paper 2", paperNum: "2", diff: "Easy" },
-  { subject: "Physics", session: "May/June 2023", year: "2023", code: "0625/42", paper: "Paper 4", paperNum: "4", diff: "Hard" },
-  { subject: "Physics", session: "Oct/Nov 2022", year: "2022", code: "0625/22", paper: "Paper 2", paperNum: "2", diff: "Medium" },
-  { subject: "Physics", session: "May/June 2022", year: "2022", code: "0625/61", paper: "Paper 6", paperNum: "6", diff: "Medium" },
-  { subject: "Physics", session: "Oct/Nov 2021", year: "2021", code: "0625/41", paper: "Paper 4", paperNum: "4", diff: "Hard" },
-  { subject: "Physics", session: "May/June 2021", year: "2021", code: "0625/22", paper: "Paper 2", paperNum: "2", diff: "Easy" },
-  { subject: "Mathematics", session: "May/June 2023", year: "2023", code: "0580/42", paper: "Paper 4", paperNum: "4", diff: "Hard" },
-  { subject: "Mathematics", session: "Oct/Nov 2022", year: "2022", code: "0580/22", paper: "Paper 2", paperNum: "2", diff: "Medium" },
-  { subject: "Mathematics", session: "May/June 2022", year: "2022", code: "0580/41", paper: "Paper 4", paperNum: "4", diff: "Easy" },
-  { subject: "Mathematics", session: "Oct/Nov 2021", year: "2021", code: "0580/42", paper: "Paper 4", paperNum: "4", diff: "Medium" },
-  { subject: "Mathematics", session: "May/June 2021", year: "2021", code: "0580/21", paper: "Paper 2", paperNum: "2", diff: "Easy" },
-];
-
-const YEARS = ["2023", "2022", "2021", "2020", "2019", "2018"];
-const SUBJECTS = ["Biology", "Chemistry", "Physics", "Mathematics"];
-const PAPER_TYPES = ["Paper 2 (MCQ)", "Paper 4 (Theory)", "Paper 6 (Alt. Practical)"];
-
-const paperNumMap: Record<string, string> = {
-  "Paper 2 (MCQ)": "2",
-  "Paper 4 (Theory)": "4",
-  "Paper 6 (Alt. Practical)": "6",
-};
-
 const diffColor: Record<string, string> = {
-  Easy: "text-green-600 bg-green-50 border-green-200",
-  Medium: "text-orange-600 bg-orange-50 border-orange-200",
-  Hard: "text-red-600 bg-red-50 border-red-200",
+  Extended: "text-blue-700 bg-blue-50 border-blue-200",
+  Core: "text-green-700 bg-green-50 border-green-200",
+  Practical: "text-purple-700 bg-purple-50 border-purple-200",
 };
+
+const subjectColor: Record<string, string> = {
+  Biology: "text-emerald-700 bg-emerald-50",
+  Chemistry: "text-blue-700 bg-blue-50",
+  Physics: "text-amber-700 bg-amber-50",
+  Mathematics: "text-violet-700 bg-violet-50",
+};
+
+function PaperCard({ paper }: { paper: PastPaper }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const handleOpen = (url: string, label: string) => {
+    window.open(url, "_blank", "noopener,noreferrer");
+    toast.success(`Opening ${label}`, {
+      description: "PDF will open in a new tab. If it doesn't load, try the direct Cambridge link.",
+      duration: 3000,
+    });
+  };
+
+  return (
+    <div className="bg-white border border-border rounded-2xl overflow-hidden hover:shadow-md transition-shadow">
+      <div className="p-4 flex items-center gap-4">
+        {/* Year badge */}
+        <div className="bg-pink-softer rounded-xl w-14 h-14 flex flex-col items-center justify-center flex-shrink-0">
+          <Calendar className="w-3.5 h-3.5 text-primary mb-0.5" />
+          <span className="text-xs font-bold text-primary">{paper.year}</span>
+        </div>
+
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${subjectColor[paper.subject] ?? "bg-muted text-foreground/60"}`}>
+              {paper.subject}
+            </span>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${diffColor[paper.diff]}`}>
+              {paper.diff}
+            </span>
+          </div>
+          <p className="font-semibold mt-1 text-sm">{paper.session} {paper.year}</p>
+          <div className="flex gap-3 text-xs text-foreground/60 mt-0.5 flex-wrap">
+            <span className="flex items-center gap-1">
+              <FileText className="w-3 h-3" /> {paper.subjectCode}/{paper.paperNum}{paper.variant}
+            </span>
+            <span className="flex items-center gap-1">
+              <Layers className="w-3 h-3" /> {paper.paperLabel}
+            </span>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+          <div className="flex gap-2 flex-wrap justify-end">
+            {paper.docs.map((doc) => (
+              <button
+                key={doc.type}
+                onClick={() => handleOpen(doc.url, doc.label)}
+                className={`px-3 py-1.5 rounded-full text-xs inline-flex items-center gap-1 font-semibold transition-colors ${
+                  doc.type === "qp"
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "border border-border hover:bg-muted"
+                }`}
+              >
+                {doc.type === "qp" ? <FileText className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                {doc.label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="text-xs text-foreground/50 flex items-center gap-1 hover:text-primary transition-colors"
+          >
+            {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            {expanded ? "Less" : "More options"}
+          </button>
+        </div>
+      </div>
+
+      {/* Expanded: direct Cambridge link + embed preview */}
+      {expanded && (
+        <div className="border-t border-border bg-muted/20 px-4 py-3 space-y-2">
+          <p className="text-xs text-foreground/60 font-semibold">Direct links:</p>
+          <div className="flex flex-wrap gap-2">
+            {paper.docs.map((doc) => (
+              <a
+                key={doc.type}
+                href={doc.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-primary flex items-center gap-1 hover:underline"
+              >
+                <ExternalLink className="w-3 h-3" />
+                {doc.label} (PDF)
+              </a>
+            ))}
+            <a
+              href={`https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-igcse-${paper.subject.toLowerCase()}-${paper.subjectCode}/past-papers/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-foreground/50 flex items-center gap-1 hover:text-primary hover:underline"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Official Cambridge page
+            </a>
+          </div>
+          <p className="text-[10px] text-foreground/40">
+            Papers hosted by PapaCambridge — an unofficial mirror of official CAIE resources.
+            If a link doesn't work, use the official Cambridge link above.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function PastPapers() {
-  const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+  const { enrolledSubjects } = useProfile();
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(
+    enrolledSubjects.filter((s) => SUBJECTS.includes(s))
+  );
   const [selectedYears, setSelectedYears] = useState<string[]>([]);
   const [selectedPapers, setSelectedPapers] = useState<string[]>([]);
-  const [searchCode, setSearchCode] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const toggle = (arr: string[], setArr: (v: string[]) => void, val: string) => {
     setArr(arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val]);
@@ -85,51 +151,62 @@ function PastPapers() {
     setSelectedSubjects([]);
     setSelectedYears([]);
     setSelectedPapers([]);
-    setSearchCode("");
-  };
-
-  const handleDownload = (paper: Paper, type: "question" | "mark" | "examiner") => {
-    const typeLabel = type === "question" ? "Question Paper" : type === "mark" ? "Mark Scheme" : "Examiner Report";
-    // In production these would be real PDF links from a CDN/storage bucket.
-    // For now we show a toast explaining the demo state.
-    toast.info(`${typeLabel} — ${paper.subject} ${paper.code}`, {
-      description: "PDF download coming soon. Check the official Cambridge website for now.",
-      duration: 4000,
-    });
+    setSearchQuery("");
   };
 
   const filtered = useMemo(() => {
-    return allPapers.filter((p) => {
+    return allPastPapers.filter((p) => {
       if (selectedSubjects.length > 0 && !selectedSubjects.includes(p.subject)) return false;
       if (selectedYears.length > 0 && !selectedYears.includes(p.year)) return false;
       if (selectedPapers.length > 0) {
-        const paperNums = selectedPapers.map((pt) => paperNumMap[pt]);
-        if (!paperNums.includes(p.paperNum)) return false;
+        const match = selectedPapers.some((pt) => p.paperLabel.includes(pt.replace("Paper ", "Paper ")));
+        if (!match) return false;
       }
-      if (searchCode && !p.code.toLowerCase().includes(searchCode.toLowerCase()) && !p.subject.toLowerCase().includes(searchCode.toLowerCase())) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        if (
+          !p.subject.toLowerCase().includes(q) &&
+          !p.subjectCode.includes(q) &&
+          !p.session.toLowerCase().includes(q) &&
+          !p.year.includes(q) &&
+          !p.paperLabel.toLowerCase().includes(q)
+        ) return false;
+      }
       return true;
     });
-  }, [selectedSubjects, selectedYears, selectedPapers, searchCode]);
+  }, [selectedSubjects, selectedYears, selectedPapers, searchQuery]);
 
-  const activeTags = [
-    ...selectedSubjects,
-    ...selectedYears,
-    ...selectedPapers,
-  ];
+  const activeTags = [...selectedSubjects, ...selectedYears, ...selectedPapers];
+
+  // Group by subject for display
+  const grouped = useMemo(() => {
+    const groups: Record<string, PastPaper[]> = {};
+    for (const p of filtered) {
+      if (!groups[p.subject]) groups[p.subject] = [];
+      groups[p.subject].push(p);
+    }
+    return groups;
+  }, [filtered]);
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header authed />
+
       <section className="bg-pink-soft text-center py-14 px-6">
-        <span className="text-xs px-3 py-1 rounded-full bg-white text-primary font-semibold">Resource Hub</span>
+        <span className="text-xs px-3 py-1 rounded-full bg-white text-primary font-semibold">Cambridge IGCSE</span>
         <h1 className="font-display text-4xl mt-3">Past Paper Archive</h1>
         <p className="text-foreground/70 mt-2 max-w-2xl mx-auto">
-          Master your exams with our comprehensive collection of IGCSE past papers. Filter by subject, year, or paper type.
+          Real Cambridge IGCSE past papers with mark schemes. Click any paper to open the PDF directly.
         </p>
+        <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 text-sm text-foreground/70">
+          <BookOpen className="w-4 h-4 text-primary" />
+          <span><b>{allPastPapers.length}</b> papers available · 2019–2023 · Biology, Chemistry, Physics, Mathematics</span>
+        </div>
       </section>
 
-      <main className="max-w-7xl mx-auto w-full px-6 py-10 grid md:grid-cols-[280px_1fr] gap-8">
-        <aside className="bg-white border border-border rounded-2xl p-5 h-fit sticky top-4">
+      <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-10 grid md:grid-cols-[240px_1fr] gap-8">
+        {/* Filters sidebar */}
+        <aside className="bg-white border border-border rounded-2xl p-5 h-fit md:sticky md:top-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold flex items-center gap-2">
               <Filter className="w-4 h-4 text-primary" /> Filters
@@ -140,18 +217,18 @@ function PastPapers() {
           </div>
 
           <div className="mt-5">
-            <p className="text-xs font-semibold">Search Code / Subject</p>
+            <p className="text-xs font-semibold mb-2">Search</p>
             <input
-              className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm"
-              placeholder="🔍  e.g. 0610 or Biology"
-              value={searchCode}
-              onChange={(e) => setSearchCode(e.target.value)}
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
+              placeholder="Subject, year, code…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
 
           <div className="mt-5">
-            <p className="text-xs font-semibold">Subject</p>
-            <div className="mt-2 space-y-1.5 text-sm">
+            <p className="text-xs font-semibold mb-2">Subject</p>
+            <div className="space-y-1.5 text-sm">
               {SUBJECTS.map((s) => (
                 <label key={s} className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -167,8 +244,8 @@ function PastPapers() {
           </div>
 
           <div className="mt-5">
-            <p className="text-xs font-semibold">Year Range</p>
-            <div className="mt-2 grid grid-cols-2 gap-1.5 text-sm">
+            <p className="text-xs font-semibold mb-2">Year</p>
+            <div className="grid grid-cols-2 gap-1.5 text-sm">
               {YEARS.map((y) => (
                 <label key={y} className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -184,8 +261,8 @@ function PastPapers() {
           </div>
 
           <div className="mt-5">
-            <p className="text-xs font-semibold">Paper Type</p>
-            <div className="mt-2 space-y-1.5 text-sm">
+            <p className="text-xs font-semibold mb-2">Paper Type</p>
+            <div className="space-y-1.5 text-sm">
               {PAPER_TYPES.map((pt) => (
                 <label key={pt} className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -199,110 +276,84 @@ function PastPapers() {
               ))}
             </div>
           </div>
+
+          <div className="mt-6 pt-4 border-t border-border">
+            <p className="text-xs text-foreground/50 leading-relaxed">
+              Papers are sourced from PapaCambridge, an unofficial mirror of official CAIE resources. All papers are © Cambridge Assessment International Education.
+            </p>
+          </div>
         </aside>
 
+        {/* Results */}
         <section>
-          <div className="flex flex-wrap justify-between items-center gap-3 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              {activeTags.length > 0 && (
-                <>
-                  <span className="text-foreground/60">Active:</span>
-                  {activeTags.map((t) => (
-                    <span key={t} className="px-2 py-1 rounded-full bg-pink-softer text-primary text-xs flex items-center gap-1">
-                      {t}
-                      <button
-                        onClick={() => {
-                          if (selectedSubjects.includes(t)) toggle(selectedSubjects, setSelectedSubjects, t);
-                          else if (selectedYears.includes(t)) toggle(selectedYears, setSelectedYears, t);
-                          else toggle(selectedPapers, setSelectedPapers, t);
-                        }}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </>
-              )}
+          {/* Active filter tags */}
+          {activeTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
+              <span className="text-foreground/60 text-xs">Active:</span>
+              {activeTags.map((t) => (
+                <span key={t} className="px-2 py-1 rounded-full bg-pink-softer text-primary text-xs flex items-center gap-1">
+                  {t}
+                  <button onClick={() => {
+                    if (selectedSubjects.includes(t)) toggle(selectedSubjects, setSelectedSubjects, t);
+                    else if (selectedYears.includes(t)) toggle(selectedYears, setSelectedYears, t);
+                    else toggle(selectedPapers, setSelectedPapers, t);
+                  }}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+              <span className="ml-auto text-xs text-foreground/50">
+                {filtered.length} paper{filtered.length !== 1 ? "s" : ""}
+              </span>
             </div>
-            <span className="text-xs text-foreground/60">
-              Showing <b>{filtered.length}</b> result{filtered.length !== 1 ? "s" : ""}
-            </span>
-          </div>
+          )}
 
           {filtered.length === 0 ? (
-            <div className="mt-12 text-center py-16 text-foreground/40">
+            <div className="text-center py-20 text-foreground/40">
               <FileText className="w-12 h-12 mx-auto mb-4 opacity-30" />
               <p className="font-semibold">No papers match your filters</p>
-              <p className="text-sm mt-1">Try removing some filters to see more results.</p>
               <button onClick={clearAll} className="mt-4 px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">
                 Clear all filters
               </button>
             </div>
           ) : (
-            <div className="mt-5 space-y-3">
-              {filtered.map((p, i) => (
-                <div key={`${p.code}-${i}`} className="bg-white border border-border rounded-2xl p-4 flex items-center gap-4">
-                  <div className="bg-pink-softer rounded-xl w-16 h-16 flex flex-col items-center justify-center flex-shrink-0">
-                    <Calendar className="w-4 h-4 text-primary" />
-                    <span className="text-xs font-bold text-primary">{p.year}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-display font-bold">{p.session}</p>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${diffColor[p.diff]}`}>
-                        {p.diff}
-                      </span>
-                    </div>
-                    <div className="flex gap-4 text-xs text-foreground/60 mt-1 flex-wrap">
-                      <span className="flex items-center gap-1">
-                        <FileText className="w-3 h-3" /> {p.subject} ({p.code})
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Layers className="w-3 h-3" /> {p.paper}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                    <div className="flex gap-2 flex-wrap justify-end">
-                      <button 
-                        onClick={() => handleDownload(p, "question")}
-                        className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs inline-flex items-center gap-1 hover:bg-primary/90"
-                      >
-                        <FileText className="w-3 h-3" /> Question Paper
-                      </button>
-                      <button 
-                        onClick={() => handleDownload(p, "mark")}
-                        className="px-3 py-1.5 rounded-full border border-border text-xs inline-flex items-center gap-1 hover:bg-muted"
-                      >
-                        <CheckCircle2 className="w-3 h-3" /> Mark Scheme
-                      </button>
-                    </div>
-                    <button 
-                      onClick={() => handleDownload(p, "examiner")}
-                      className="text-xs text-foreground/60 inline-flex items-center gap-1 hover:text-primary"
-                    >
-                      <Download className="w-3 h-3" /> Examiner Report
-                    </button>
+            <div className="space-y-8">
+              {Object.entries(grouped).map(([subject, papers]) => (
+                <div key={subject}>
+                  <h2 className="font-display text-xl mb-4 flex items-center gap-2">
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${subjectColor[subject] ?? "bg-muted"}`}>
+                      {subject}
+                    </span>
+                    <span className="text-sm text-foreground/50 font-normal">{papers.length} paper{papers.length !== 1 ? "s" : ""}</span>
+                  </h2>
+                  <div className="space-y-3">
+                    {papers.map((p, i) => (
+                      <PaperCard key={`${p.subjectCode}-${p.session}-${p.year}-${p.paperNum}-${p.variant}-${i}`} paper={p} />
+                    ))}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
+          {/* Bottom CTA */}
           <div className="mt-10 rounded-2xl bg-lavender-soft p-6 flex items-center gap-6">
             <div className="flex-1">
-              <h3 className="font-display text-xl text-lavender">Can't find a specific paper?</h3>
+              <h3 className="font-display text-xl text-lavender">Need more papers?</h3>
               <p className="text-sm text-foreground/60 mt-2">
-                Our library is updated regularly. Let us know if a specific series is missing!
+                For the complete archive including pre-2019 papers, visit the official Cambridge resource bank.
               </p>
-              <button 
-                onClick={() => toast.info("Paper request noted!", { description: "We'll add it to our next update. Check back soon." })}
-                className="mt-4 px-4 py-2 rounded-full bg-lavender text-white text-sm hover:bg-lavender/90"
+              <a
+                href="https://www.cambridgeinternational.org/support-and-training-for-schools/support-for-teachers/past-papers/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-lavender text-white text-sm hover:bg-lavender/90"
               >
-                Request a Paper
-              </button>
+                <ExternalLink className="w-4 h-4" />
+                Official Cambridge Resource Bank
+              </a>
             </div>
-            <div className="w-24 h-24 rounded-full bg-white flex items-center justify-center flex-shrink-0">
+            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center flex-shrink-0">
               <ExternalLink className="w-8 h-8 text-lavender" />
             </div>
           </div>

@@ -205,14 +205,14 @@ function PageLayout({ page }: { page: NotePage }) {
   );
 
   return (
-    <div className={sideImages.length > 0 ? "grid grid-cols-[1fr_200px] gap-4 items-start" : ""}>
+    <div className={sideImages.length > 0 ? "md:grid md:grid-cols-[1fr_180px] gap-4 items-start" : ""}>
       <div className="space-y-3">
         {mainBlocks.map((block, i) => (
           <BlockRenderer key={i} block={block} />
         ))}
       </div>
       {sideImages.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-3 mt-3 md:mt-0">
           {sideImages.map((img, i) => (
             <div key={i} className="rounded-xl overflow-hidden border border-border bg-muted/20">
               <img src={img.src} alt={img.caption} className="w-full object-contain" />

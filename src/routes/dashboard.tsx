@@ -118,8 +118,8 @@ function Dashboard() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header authed />
-      <main className="max-w-7xl mx-auto w-full px-6 py-10 grid lg:grid-cols-[240px_1fr_320px] gap-6">
-        <aside className="space-y-2">
+      <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-10 grid lg:grid-cols-[240px_1fr_320px] gap-6">
+        <aside className="space-y-2 hidden lg:block">
           <p className="text-[11px] tracking-widest text-foreground/60">MAIN MENU</p>
           {[
             { Icon: LayoutDashboard, label: "Overview", active: true, to: "/dashboard" },
@@ -351,7 +351,7 @@ function Dashboard() {
           </div>
         </section>
 
-        <aside className="space-y-5">
+        <aside className="space-y-5 hidden lg:block">
           <div>
             <h3 className="font-bold flex items-center gap-2">
               <Trophy className="w-4 h-4 text-primary" /> Recent Activity

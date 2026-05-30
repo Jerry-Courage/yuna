@@ -1,14 +1,28 @@
 import type { NoteChapter } from "./types";
+
+// Biology
 import { biologyCellsNotes } from "./biology-cells";
 import { biologyPhotosynthesisNotes } from "./biology-photosynthesis";
 import { biologyGeneticsNotes } from "./biology-genetics";
-import { physicsWavesNotes } from "./physics-waves";
-import { physicsForcesNotes } from "./physics-forces";
-import { physicsElectricityNotes } from "./physics-electricity";
-import { physicsThermalNotes } from "./physics-thermal";
+import { biologyNutritionNotes } from "./biology-nutrition";
+import { biologyNervousNotes } from "./biology-nervous";
+import { biologyEcologyNotes } from "./biology-ecology";
+
+// Chemistry
 import { chemistryBondingNotes } from "./chemistry-bonding";
 import { chemistryOrganicNotes } from "./chemistry-organic";
 import { chemistryRatesNotes } from "./chemistry-rates";
+import { chemistryAcidsNotes } from "./chemistry-acids";
+import { chemistryElectrolysisNotes } from "./chemistry-electrolysis";
+
+// Physics
+import { physicsForcesNotes } from "./physics-forces";
+import { physicsElectricityNotes } from "./physics-electricity";
+import { physicsWavesNotes } from "./physics-waves";
+import { physicsThermalNotes } from "./physics-thermal";
+import { physicsSpaceNotes } from "./physics-space";
+
+// Mathematics
 import { mathematicsAlgebraNotes } from "./mathematics-algebra";
 import { mathematicsGeometryNotes } from "./mathematics-geometry";
 import { mathematicsStatisticsNotes } from "./mathematics-statistics";
@@ -16,19 +30,25 @@ import { mathematicsStatisticsNotes } from "./mathematics-statistics";
 export type { NoteChapter, NotePage, NoteBlock, BulletItem } from "./types";
 
 export const noteChapters: NoteChapter[] = [
-  // Biology — 3 chapters, 15 pages
+  // Biology — 6 chapters, 30 pages
   biologyCellsNotes,
   biologyPhotosynthesisNotes,
   biologyGeneticsNotes,
-  // Chemistry — 3 chapters, 14 pages
+  biologyNutritionNotes,
+  biologyNervousNotes,
+  biologyEcologyNotes,
+  // Chemistry — 5 chapters, 20 pages
   chemistryBondingNotes,
   chemistryOrganicNotes,
   chemistryRatesNotes,
-  // Physics — 4 chapters, 20 pages
+  chemistryAcidsNotes,
+  chemistryElectrolysisNotes,
+  // Physics — 5 chapters, 25 pages
   physicsForcesNotes,
   physicsElectricityNotes,
   physicsWavesNotes,
   physicsThermalNotes,
+  physicsSpaceNotes,
   // Mathematics — 3 chapters, 15 pages
   mathematicsAlgebraNotes,
   mathematicsGeometryNotes,

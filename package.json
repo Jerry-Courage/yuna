@@ -15,7 +15,8 @@
     "seed-db": "tsx src/lib/seed-db.ts",
     "setup-db": "tsx src/lib/setup-db.ts",
     "seed-content": "tsx src/lib/seed-content.ts",
-    "seed-quizzes": "tsx src/lib/seed-more-quizzes.ts"
+    "seed-quizzes": "tsx src/lib/seed-more-quizzes.ts",
+    "migrate-v2": "tsx src/lib/migrate-v2.ts"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",

@@ -97,7 +97,7 @@ function Home() {
     <div className="min-h-screen bg-background flex flex-col">
       <Header authed />
       <main className="flex-1">
-        <div className="bg-gradient-to-br from-pink-soft via-pink-softer to-lavender-soft px-6 py-12">
+        <div className="bg-gradient-to-br from-pink-soft via-pink-softer to-lavender-soft px-6 py-10 md:py-12">
           <div className="max-w-7xl mx-auto">
             <div className="flex flex-wrap items-center gap-2 mb-3">
               {course && (
